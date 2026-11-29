@@ -4,13 +4,15 @@
 // visitor is on iOS (manual Share → Add to Home Screen steps instead).
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { usePwaInstall } from '../lib/pwa.js';
+import { useNavigate } from 'react-router-dom';
+import { usePwaInstall, isAndroid } from '../lib/pwa.js';
 
 const DISMISS_KEY = 'vorqon-pwa-dismissed';
 
 export default function InstallBanner() {
   const { t } = useTranslation();
   const pwa = usePwaInstall();
+  const navigate = useNavigate();
   const [dismissed, setDismissed] = useState(() => {
     try {
       return localStorage.getItem(DISMISS_KEY) === '1';
@@ -32,7 +34,7 @@ export default function InstallBanner() {
   }, []);
 
   if (pwa.standalone || pwa.installed || dismissed) return null;
-  if (!pwa.canPrompt && !pwa.ios) return null;
+  if (!pwa.canPrompt && !pwa.ios && !isAndroid()) return null;
 
   const dismiss = () => {
     setDismissed(true);
@@ -44,8 +46,10 @@ export default function InstallBanner() {
   const onInstall = () => {
     if (pwa.canPrompt) {
       void pwa.promptInstall();
-    } else {
+    } else if (pwa.ios) {
       setShowHelp((v) => !v);
+    } else {
+      navigate('/install');
     }
   };
 
