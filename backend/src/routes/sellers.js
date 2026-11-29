@@ -197,7 +197,7 @@ function slugify(text, fallback) {
 
 const IMPORT_MAX_ROWS = 500;
 // Image hosts the CSV import may reference (supplier CDN used by the store's Taager catalog).
-const IMAGE_HOSTS = ['media.taager.com'];
+const IMAGE_HOSTS = ['media.taager.com', 'images.icecat.biz'];
 
 // POST /api/sellers/me/products/import — bulk-create products from CSV.
 // Body: JSON { csv: "<text>" } or a raw text/csv body. Header row is
