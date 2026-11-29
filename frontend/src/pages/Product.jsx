@@ -52,6 +52,7 @@ export default function Product() {
   if (!product) return <main className="container page">{t('loading')}</main>;
 
   const inStock = product.stockQuantity > 0;
+  const priceSoon = !(Number(product.price) > 0);
   const images = Array.isArray(product.images) ? product.images.filter((im) => im.url) : [];
   const variants = Array.isArray(product.variants) ? product.variants : [];
   const reviews = Array.isArray(product.reviews) ? product.reviews : [];
@@ -103,8 +104,8 @@ export default function Product() {
           )}
           <hr className="divider" />
           <div className="price-row">
-            <span className="price" style={{ fontSize: 28 }}>{formatPrice(product.price)}</span>
-            <span className="price-cur">{product.currency}</span>
+            <span className="price" style={{ fontSize: 28 }}>{priceSoon ? (lang === 'en' ? 'Price coming soon' : 'السعر قريباً') : formatPrice(product.price)}</span>
+            {!priceSoon && <span className="price-cur">{product.currency}</span>}
             {hasDeal && <span className="old-price">{formatPrice(compareAt)} {product.currency}</span>}
             {hasDeal && <span className="deal-text">-{Math.round((1 - Number(product.price) / Number(compareAt)) * 100)}%</span>}
           </div>
@@ -146,11 +147,11 @@ export default function Product() {
 
         <aside className="buy-box">
           <div>
-            <span className="buy-price">{formatPrice(product.price)}</span>{' '}
-            <span className="price-cur">{product.currency}</span>
+            <span className="buy-price">{priceSoon ? (lang === 'en' ? 'Price coming soon' : 'السعر قريباً') : formatPrice(product.price)}</span>{' '}
+            {!priceSoon && <span className="price-cur">{product.currency}</span>}
           </div>
           <span className={`availability ${inStock ? 'in' : 'out'}`}>
-            {inStock ? (lang === 'en' ? 'Supplier availability, confirmed after you order' : 'التوفر حسب المورّد ويتم تأكيده بعد الطلب') : (lang === 'en' ? 'Out of Stock' : 'غير متوفر')}
+            {priceSoon ? (lang === 'en' ? 'Browse only for now. Price and ordering are not open yet' : 'للتصفح فقط حالياً. السعر والطلب لسه مش متاحين') : inStock ? (lang === 'en' ? 'Supplier availability, confirmed after you order' : 'التوفر حسب المورّد ويتم تأكيده بعد الطلب') : (lang === 'en' ? 'Out of Stock' : 'غير متوفر')}
           </span>
           <div>
             <label htmlFor="qty">{t('quantity')}</label>
@@ -162,10 +163,10 @@ export default function Product() {
           </div>
           {error && <p className="error-text" style={{ margin: 0 }}>{error}</p>}
           {added && <p className="notice-text" style={{ margin: 0 }}>{t('done')}</p>}
-          <button className="btn-gold btn-block" disabled={!inStock || busy} onClick={() => addToCart(false)}>
+          <button className="btn-gold btn-block" disabled={!inStock || priceSoon || busy} onClick={() => addToCart(false)}>
             {lang === 'en' ? 'Add to Cart' : 'أضف إلى السلة'}
           </button>
-          <button className="btn-orange btn-block" disabled={!inStock || busy} onClick={() => addToCart(true)}>
+          <button className="btn-orange btn-block" disabled={!inStock || priceSoon || busy} onClick={() => addToCart(true)}>
             {lang === 'en' ? 'Add & review cart' : 'أضف وراجع السلة'}
           </button>
           <button type="button" className={`wishlist-btn${inWishlist ? ' active' : ''}`} onClick={toggleWishlist}>
