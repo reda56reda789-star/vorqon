@@ -69,6 +69,8 @@ export default function ProductCard({ product: p, lang }) {
   const hasDeal = compareAt != null && Number(compareAt) > price;
   const pctOff = hasDeal ? Math.round((1 - price / Number(compareAt)) * 100) : 0;
   const outOfStock = p.stockQuantity != null && Number(p.stockQuantity) <= 0;
+  // Browse-only listing: no price set yet (price 0), so no price and no buying.
+  const priceSoon = !(price > 0);
 
   async function onAdd() {
     setBusy(true); setError('');
@@ -89,13 +91,13 @@ export default function ProductCard({ product: p, lang }) {
       <Link className="product-name" to={`/product/${p.slug}`}>{name}</Link>
       {Number(p.ratingCount) > 0 && <Stars value={p.ratingAvg} count={p.ratingCount} />}
       <div className="price-row">
-        <span className="price">{formatPrice(p.price)}</span>
-        <span className="price-cur">{p.currency}</span>
+        {priceSoon ? <span className="price">{lang === 'ar' ? 'السعر قريباً' : 'Price coming soon'}</span> : <><span className="price">{formatPrice(p.price)}</span>
+        <span className="price-cur">{p.currency}</span></>}
         {hasDeal && <span className="old-price">{formatPrice(compareAt)} {p.currency}</span>}
       </div>
       {hasDeal && <span className="deal-text">-{pctOff}%</span>}
-      <button type="button" className="btn-gold btn-block card-add-btn" disabled={outOfStock || busy} onClick={onAdd}>
-        {busy ? (lang === 'ar' ? 'جارٍ الإضافة…' : 'Adding…') : added ? (lang === 'ar' ? 'تمت الإضافة ✓' : 'Added ✓') : t('addToCart')}
+      <button type="button" className="btn-gold btn-block card-add-btn" disabled={outOfStock || priceSoon || busy} onClick={onAdd}>
+        {priceSoon ? (lang === 'ar' ? 'للتصفح فقط' : 'Browse only') : busy ? (lang === 'ar' ? 'جارٍ الإضافة…' : 'Adding…') : added ? (lang === 'ar' ? 'تمت الإضافة ✓' : 'Added ✓') : t('addToCart')}
       </button>
       <div role="status" className="card-feedback">{error && <span className="error-text">{error}</span>}{added && <Link to="/cart">{lang === 'ar' ? 'افتح السلة' : 'View cart'}</Link>}</div>
     </article>
