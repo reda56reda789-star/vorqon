@@ -25,8 +25,20 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false;
     setListError(false);
-    const load = (params, set) => fetch(apiUrl(`/api/products?${params}&lang=${i18n.language}`))
-      .then((r) => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+    // Retry twice: the first request after a deploy or idle gap can hit a 502/timeout.
+    const getJson = async (url, tries = 3) => {
+      for (let i = 0; ; i++) {
+        try {
+          const r = await fetch(url);
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return await r.json();
+        } catch (e) {
+          if (i >= tries - 1 || cancelled) throw e;
+          await new Promise((res) => setTimeout(res, 1200 * (i + 1)));
+        }
+      }
+    };
+    const load = (params, set) => getJson(apiUrl(`/api/products?${params}&lang=${i18n.language}`))
       .then((d) => { if (!cancelled) set(d.products || []); });
     Promise.all([
       load('sort=best_selling&limit=12', setProducts),
