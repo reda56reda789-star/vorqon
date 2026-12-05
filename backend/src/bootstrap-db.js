@@ -39,7 +39,10 @@
 //     user + unique-cart-line guard indexes), and
 //     'order-payment-backfill-v1' applies order-payment-backfill.sql
 //     (sets payment_method_code='cash_on_delivery' on orders that
-//     predate the order service recording it). A missing fixup file
+//     predate the order service recording it), and
+//     'icecat-prices-v1' applies icecat-prices.sql (prices + stock
+//     for the 103-product real-brand catalog imported 2026-11-29
+//     with price/stock 0). A missing fixup file
 //     only skips its step, never aborts boot.
 //   - On EVERY boot (not sentinel-gated), if ADMIN_EMAIL is set, the
 //     user with that email is promoted to role 'admin' (idempotent
@@ -66,6 +69,7 @@ const SQL_FILES = {
   'commission-range': { fileName: 'commission-range.sql', repoPath: ['database', 'commission-range.sql'] },
   'cart-dedupe': { fileName: 'cart-dedupe.sql', repoPath: ['database', 'cart-dedupe.sql'] },
   'order-payment-backfill': { fileName: 'order-payment-backfill.sql', repoPath: ['database', 'order-payment-backfill.sql'] },
+  'icecat-prices': { fileName: 'icecat-prices.sql', repoPath: ['database', 'icecat-prices.sql'] },
 };
 
 function resolveSqlFile(kind) {
@@ -154,6 +158,7 @@ async function main() {
     await applyCommissionRangeFixup(client);
     await applyCartDedupeFixup(client);
     await applyOrderPaymentBackfillFixup(client);
+    await applyIcecatPricesFixup(client);
     await promoteAdmin(client);
   } finally {
     await client.end().catch(() => {});
@@ -400,6 +405,40 @@ async function applyOrderPaymentBackfillFixup(client) {
   await client.query(fs.readFileSync(fixupPath, 'utf8'));
   await client.query("INSERT INTO catalog_fixups (name) VALUES ('order-payment-backfill-v1') ON CONFLICT (name) DO NOTHING");
   console.log(`${TAG} order payment backfill applied (order-payment-backfill-v1: NULL payment_method_code set to cash_on_delivery).`);
+}
+
+// One-time Icecat catalog pricing: icecat-prices.sql prices the
+// 103-product real-brand catalog (Philips / Braun, exact model
+// numbers) that replaced the generated catalog on the live DB on
+// 2026-11-29 and was imported with price = 0 and stock = 0. Prices
+// are researched Egyptian retail prices (EGP) — the exact model's
+// listing where one exists, the closest equivalent's otherwise
+// (per-SKU basis/source in vorqon-catalog-new/price-list.csv) —
+// with compare_at_price at ~1.25x and stock_quantity = 25. Same
+// sentinel pattern ('icecat-prices-v1' in catalog_fixups); the file
+// itself also inserts the sentinel inside its transaction. A
+// missing file skips the step instead of aborting boot.
+async function applyIcecatPricesFixup(client) {
+  await client.query(
+    'CREATE TABLE IF NOT EXISTS catalog_fixups (' +
+    'name TEXT PRIMARY KEY, applied_at TIMESTAMPTZ NOT NULL DEFAULT now())'
+  );
+  const c = await client.query("SELECT COUNT(*)::int AS n FROM catalog_fixups WHERE name = 'icecat-prices-v1'");
+  if (c.rows[0].n > 0) {
+    console.log(`${TAG} icecat prices fixup already applied (icecat-prices-v1) — skipping.`);
+    return;
+  }
+  let fixupPath;
+  try {
+    fixupPath = resolveSqlFile('icecat-prices');
+  } catch (_) {
+    console.log(`${TAG} icecat-prices.sql not found — skipping icecat prices fixup.`);
+    return;
+  }
+  console.log(`${TAG} applying icecat prices fixup: ${fixupPath}`);
+  await client.query(fs.readFileSync(fixupPath, 'utf8'));
+  await client.query("INSERT INTO catalog_fixups (name) VALUES ('icecat-prices-v1') ON CONFLICT (name) DO NOTHING");
+  console.log(`${TAG} icecat prices fixup applied (icecat-prices-v1: 103 Icecat catalog products priced in EGP, stock 25).`);
 }
 
 // Admin promotion — runs on EVERY boot (deliberately NOT sentinel-

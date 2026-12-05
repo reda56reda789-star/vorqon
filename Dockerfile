@@ -14,6 +14,7 @@
 #   /app/db/commission-range.sql <- database/commission-range.sql
 #   /app/db/cart-dedupe.sql      <- database/cart-dedupe.sql
 #   /app/db/order-payment-backfill.sql <- database/order-payment-backfill.sql
+#   /app/db/icecat-prices.sql <- database/icecat-prices.sql
 FROM node:20-alpine
 WORKDIR /app
 COPY backend/package.json backend/package-lock.json* ./
@@ -31,6 +32,7 @@ COPY database/wishlist.sql ./db/wishlist.sql
 COPY database/commission-range.sql ./db/commission-range.sql
 COPY database/cart-dedupe.sql ./db/cart-dedupe.sql
 COPY database/order-payment-backfill.sql ./db/order-payment-backfill.sql
+COPY database/icecat-prices.sql ./db/icecat-prices.sql
 EXPOSE 3000
 # `npm start` runs: node src/bootstrap-db.js && node src/server.js
 # (bootstrap is a no-op unless DB_BOOTSTRAP=true).
