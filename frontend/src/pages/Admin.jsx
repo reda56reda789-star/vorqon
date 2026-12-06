@@ -123,6 +123,10 @@ export default function Admin() {
       await apiFetch(`/api/admin/sellers/${id}/${action}`, { method: 'PATCH' });
       setNotice(t('done'));
       await loadSellers(sellerStatus);
+      // Stats (incl. active-stores) are loaded once on mount: without this
+      // reload they stay at their pre-action values after a suspend /
+      // reactivate — the same reload reviewProduct already does.
+      apiFetch('/api/admin/stats').then((d) => setStats(d.stats)).catch(() => {});
     } catch (err) {
       setError(err.message);
     }
